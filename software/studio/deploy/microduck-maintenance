@@ -257,6 +257,7 @@ def off():
 
 INPUT_SERVICES = ("padd.service", "gamesir-xboxd.service")
 UPDATING = pathlib.Path("/run/microduck-updater/installing")
+BUS_HELD = pathlib.Path("/run/microduck-helper/bus-held")
 
 
 def systemctl(*args):
@@ -278,17 +279,38 @@ def unit_state(unit):
     raise ValueError("Control service state unconfirmed: " + unit)
 
 
-def studio_ready():
-    # The exclusive motion lock already blocks new Studio and voice commands.
-    # Finish only after commands admitted before that lock have drained.
+def studio_reply(op):
     with socket.socket(socket.AF_UNIX) as conn:
         conn.settimeout(3)
         conn.connect("/run/microduck-studio/update.sock")
-        conn.sendall(b'{"op":"readiness"}\n')
+        conn.sendall(json.dumps({"op": op}).encode() + b"\n")
         with conn.makefile("rb") as stream:
             reply = stream.readline(8193)
-    if len(reply) > 8192 or not reply.endswith(b"\n") or json.loads(reply).get("ready") is not True:
+    return len(reply) <= 8192 and reply.endswith(b"\n") and json.loads(reply).get("ready") is True
+
+
+def studio_ready():
+    # The exclusive motion lock already blocks new Studio and voice commands.
+    # Finish only after commands admitted before that lock have drained.
+    if not studio_reply("readiness"):
         raise ValueError("Web drive, recording, or calibration still active")
+
+
+def drain_studio(timeout=10):
+    """Shutdown: give running Studio commands time to finish, then go ahead regardless.
+
+    An open page, a recording or a failed session must not keep the duck powered.
+    Real conflicts (update, IMU recalibration, helper write) are refused by the
+    helper's locks and check_inputs, and servo writes by Studio before it calls us.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            if studio_reply("software-readiness"):
+                return
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.5)
 
 
 class RecoveryUnconfirmed(ValueError):
@@ -325,7 +347,10 @@ def paused_inputs(poweroff):
     submitted = False
     unsafe = False
     try:
-        studio_ready()
+        if poweroff:
+            drain_studio()
+        else:
+            studio_ready()
         for unit in INPUT_SERVICES:
             if unit_state(unit) == "active":
                 stopped.append(unit)
@@ -340,10 +365,39 @@ def paused_inputs(poweroff):
             systemctl("start", *stopped)
 
 
-def final_check():
+def torque_unit_ready():
+    # duck-torque-off.service releases and reads back all 15 servos after robotd stops.
+    try:
+        proc = subprocess.run(["/bin/systemctl", "is-active", "duck-torque-off.service"],
+                              capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return proc.returncode == 0 and proc.stdout.strip() == "active"
+
+
+def relax_for_shutdown(timeout=8):
+    """Ask robotd to relax. Returns True once it confirms, False if it cannot."""
+    try:
+        rpc("robot.stop")
+        rpc("robot.relax")
+        deadline = time.monotonic() + timeout
+        while not off():
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.1)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def check_inputs():
     # An updater waiting on our lock may already have published its intent.
     if UPDATING.exists() or any(unit_state(u) == "active" for u in INPUT_SERVICES):
         raise ValueError("Update or gamepad control started; maintenance cancelled")
+
+
+def final_check():
+    check_inputs()
     if not off():
         raise ValueError("robotd did not confirm torque-off and gain restore; maintenance cancelled")
 
@@ -478,17 +532,19 @@ def main():
                 "reboot_required": False}
     if op == "shutdown":
         with paused_inputs(poweroff=True):
-            rpc("robot.stop")
-            rpc("robot.relax")
-            deadline = time.monotonic() + 8
-            while not off():
-                if time.monotonic() >= deadline:
-                    raise ValueError("Torque-off or gain restore unconfirmed; shutdown not scheduled")
-                time.sleep(0.1)
+            # robotd is stopped on purpose while Studio owns the bus, and it may be down
+            # or unable to read a servo. Neither may leave the duck draining its battery.
+            confirmed = False if BUS_HELD.exists() else relax_for_shutdown()
+            if not confirmed and not torque_unit_ready():
+                raise ValueError("Torque-off unconfirmed and duck-torque-off.service is not running; "
+                                 "shutdown not scheduled. Run deploy/install.sh on the duck")
             os.sync()
-            final_check()
+            if confirmed:
+                final_check()
+            else:
+                check_inputs()
             systemctl("--no-block", "poweroff")
-        print(json.dumps({"ok": True, "scheduled": True}))
+        print(json.dumps({"ok": True, "scheduled": True, "torque_confirmed": confirmed}))
         return
     raise ValueError("Unsupported operation")
 

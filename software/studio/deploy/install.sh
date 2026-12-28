@@ -33,6 +33,22 @@ install -d -o root -g root -m 0755 /etc/systemd/system/robotd.service.d
 install -o root -g root -m 0644 "$here/zzzz-studio-bus.conf" /etc/systemd/system/robotd.service.d/zzzz-studio-bus.conf
 systemctl daemon-reload
 
+# 2b. Clean power-off: release servo torque last, then switch the RK817 power chip off
+lib=/usr/local/lib/duck-shutdown
+install -d -o root -g root -m 0755 "$lib" /var/lib/duck-shutdown /usr/lib/systemd/system-shutdown \
+    /etc/systemd/system.conf.d /etc/systemd/user.conf.d \
+    /etc/systemd/system/user@.service.d /etc/systemd/system/armbian-ramlog.service.d
+install -o root -g root -m 0755 "$here/shutdown/torque_off.py" "$here/shutdown/pmic_off.py" "$lib/"
+install -o root -g root -m 0755 "$here/shutdown/90-duck-pmic-off" /usr/lib/systemd/system-shutdown/90-duck-pmic-off
+install -o root -g root -m 0644 "$here/shutdown/duck-torque-off.service" /etc/systemd/system/duck-torque-off.service
+printf '[Manager]\nDefaultTimeoutStopSec=10s\n' >/etc/systemd/system.conf.d/90-duck-shutdown.conf
+printf '[Manager]\nDefaultTimeoutStopSec=5s\n' >/etc/systemd/user.conf.d/90-duck-shutdown.conf
+printf '[Service]\nTimeoutStopSec=10s\n' >/etc/systemd/system/user@.service.d/90-duck-shutdown.conf
+printf '[Service]\nTimeoutStopSec=20s\n' >/etc/systemd/system/armbian-ramlog.service.d/90-duck-shutdown.conf
+systemctl daemon-reload
+systemctl enable duck-torque-off.service
+systemctl start duck-torque-off.service   # start only: it acts when stopped by a shutdown
+
 # 3. sudoers: allow only helper full path; validate with visudo -cf first
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT

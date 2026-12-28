@@ -5,6 +5,10 @@ This directory contains the privileged helpers and systemd integration required 
 - `microduck-helper`: Root helper invoked via `sudo -n /usr/local/sbin/microduck-helper <verb>` with JSON on stdin. Supports `bus-take`, `bus-give-back`, `bus-abort`, `pad-pair`, `pad-forget`, `wifi-hotspot-down`, `wifi-hotspot-up`, `calib-read`, `calib-commit`, `imu-recalibrate`, `ssh-status`, `ssh-password`, `sensors-apply`, `skill-table`, `phone-tls`, and `robotd-update` / `controller-update`.
 - `microduck-maintenance`: Backup export/import and safe shutdown helper.
 - `zzzz-studio-bus.conf`: `robotd.service.d` drop-in using `ConditionPathExists=!/run/microduck-helper/bus-held` to keep `robotd` stopped while Studio owns `/dev/ttyS2`.
+- `shutdown/`: Clean power-off, installed by `install.sh`.
+  - `duck-torque-off.service` releases and reads back all 15 servos after `robotd` and Studio stop, on every shutdown or reboot. Report: `/var/lib/duck-shutdown/last.json`.
+  - `90-duck-pmic-off` switches the RK817 power chip off as the last step of a power-off. The Armbian 6.1 vendor kernel omits this (armbian/linux-rockchip PR 565), which leaves the Radxa powered.
+  - The HAT regulator and the servos stay connected to the battery: turn the battery switch off once the board light stops.
 - `microduck-studio.service`: Systemd unit for Studio on port `8000`.
 
 ## Installation

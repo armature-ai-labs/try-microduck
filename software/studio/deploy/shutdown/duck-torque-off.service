@@ -1,0 +1,15 @@
+# Units stop in reverse start order: "Before" here means torque is released
+# AFTER robotd and Studio have stopped and freed the servo bus.
+[Unit]
+Description=Release duck servo torque at shutdown
+Before=robotd.service microduck-studio.service padd.service duck-echo.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/bin/python3 -I /usr/local/lib/duck-shutdown/torque_off.py
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

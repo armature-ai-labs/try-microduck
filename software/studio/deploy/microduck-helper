@@ -3730,9 +3730,14 @@ def run(argv, ctx):
                 op.take_lock("maintenance")
                 os.set_inheritable(op.lock_handle, True)
                 service_fd = ctx.lock(SERVICE_LOCK)
-                if service_fd is None:
+                # Studio holds this lock and the bus-held flag while its Servos page owns
+                # the bus. That must not block a shutdown: Studio has relaxed the servos
+                # and duck-torque-off.service releases them again after robotd stops.
+                studio_bus = verb == "maintenance-shutdown" and flag_present(ctx)
+                if service_fd is None and not (studio_bus and hold_active(op)):
                     raise Stop(EXIT_BUSY, "maintenance_busy", "Calibration or bus operation in progress")
-                os.set_inheritable(service_fd, True)
+                if service_fd is not None:
+                    os.set_inheritable(service_fd, True)
                 # Never create a substitute for the updater's fixed motion gate.
                 fd = os.open(ctx.p("/run/microduck-updater/motion.lock"), os.O_RDWR | os.O_NOFOLLOW)
                 info = os.fstat(fd)
@@ -3743,7 +3748,7 @@ def run(argv, ctx):
                 except BlockingIOError:
                     raise Stop(EXIT_BUSY, "maintenance_busy", "Update or voice action in progress")
                 os.set_inheritable(fd, True)
-                if exists(ctx, SOFTWARE_MARKER) or exists(ctx, FLAG) or exists(ctx, MARKER):
+                if exists(ctx, SOFTWARE_MARKER) or (exists(ctx, FLAG) and not studio_bus) or exists(ctx, MARKER):
                     raise Stop(EXIT_BUSY, "maintenance_busy", "Update or servo handover in progress")
                 native_update_conflict(op)
                 imu_redo_conflict(op)

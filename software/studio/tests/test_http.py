@@ -733,6 +733,14 @@ class PadHttpTest(HttpTest):
         finally:self.servo.state='closed'
         self.pad.mapping_guard()
 
+    async def test_failed_servo_open_does_not_count_as_a_session(self):
+        """A failed takeover leaves state 'error' with the bus closed; it once blocked Safe Shutdown for good."""
+        self.servo.state = 'error'
+        try:
+            self.pad.mapping_guard()
+        finally:
+            self.servo.state = 'closed'
+
     async def test_mapping_begin_and_servo_open_same_packet_are_mutually_exclusive(self):
         from tests.test_pad_mapping import Native
         class SlowStatus(Native):

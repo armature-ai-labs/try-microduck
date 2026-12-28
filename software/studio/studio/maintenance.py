@@ -40,14 +40,18 @@ def run(op, data=None):
     return r.stdout
 
 
-def make_handler(auth, session_of, origin_ok, blocker=None, release=None, resume=None):
+def make_handler(auth, session_of, origin_ok, blocker=None, release=None, resume=None, log=None):
     lock = asyncio.Lock()
 
     async def shutdown():
+        if log is not None:
+            log.info("Safe Shutdown requested", cat="System", dedup=False)
         released = await release() if release else False
         try:
             return await asyncio.to_thread(run, "shutdown")
-        except ValueError:
+        except ValueError as exc:
+            if log is not None:
+                log.warn("Safe Shutdown refused", cat="System", raw=str(exc)[:300], dedup=False)
             # The helper answered with a refusal. On a lost connection the power-off
             # may already be under way, so the servo bus is left alone.
             if released and resume:
@@ -103,6 +107,8 @@ def make_handler(auth, session_of, origin_ok, blocker=None, release=None, resume
                 if op in ["restore", "shutdown"] and blocker:
                     reason = blocker()
                     if reason:
+                        if log is not None:
+                            log.warn(f"{op} refused", cat="System", raw=reason, dedup=False)
                         raise ValueError(reason)
                 if op == "restore" and not auth.check_password(
                     body.get("password") if isinstance(body.get("password"), str) else ""

@@ -82,7 +82,8 @@ class MaintenanceShutdown(unittest.TestCase):
         self.m = load(DEPLOY / "microduck-maintenance", "microduck_maintenance")
         self.calls = []
         self.m.systemctl = lambda *a: self.calls.append(a)
-        self.m.studio_ready = lambda: None
+        self.m.studio_ready = mock.Mock(side_effect=ValueError("sessions open"))
+        self.m.drain_studio = mock.Mock()
         self.m.unit_state = lambda u: "inactive"
         self.m.UPDATING = types.SimpleNamespace(exists=lambda: False)
         self.m.torque_unit_ready = lambda: True
@@ -109,6 +110,14 @@ class MaintenanceShutdown(unittest.TestCase):
     def test_unhealthy_robotd_still_powers_off(self):
         self.assertFalse(self.go(held=False, relax=False, off=False)["torque_confirmed"])
         self.assertEqual(self.calls, [("--no-block", "poweroff")])
+
+    def test_open_studio_sessions_do_not_block_shutdown(self):
+        m = load(DEPLOY / "microduck-maintenance", "microduck_maintenance")
+        m.time = types.SimpleNamespace(monotonic=mock.Mock(side_effect=range(100)), sleep=lambda s: None)
+        for reply in (mock.Mock(return_value=False), mock.Mock(side_effect=ConnectionRefusedError())):
+            m.studio_reply = reply
+            m.drain_studio(timeout=5)
+            reply.assert_called_with("software-readiness")
 
     def test_refused_without_the_torque_service(self):
         self.m.torque_unit_ready = lambda: False
@@ -179,6 +188,49 @@ class HandlerShutdown(unittest.TestCase):
 
     def test_lost_connection_leaves_bus_alone(self):
         self.assertEqual(self.check(mock.Mock(side_effect=ConnectionError()))[2], ["release", "shutdown"])
+
+
+class HelperProbe(unittest.TestCase):
+    """A slow boot must not disable the root helper until Studio restarts."""
+
+    def setUp(self):
+        from studio import helper
+        self.h = helper
+        self.addCleanup(setattr, helper, "_avail", helper._avail)
+        self.addCleanup(setattr, helper, "_retry_at", None)
+        helper._avail = helper._retry_at = None
+        self.now = 100.0
+        self.run = mock.Mock(side_effect=subprocess.TimeoutExpired("x", 5))
+        for p in (mock.patch.object(helper.sys, "platform", "linux"),
+                  mock.patch.object(helper.os.path, "exists", lambda p: True),
+                  mock.patch.object(helper.subprocess, "run", self.run),
+                  mock.patch.object(helper.time, "monotonic", lambda: self.now)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_timeout_is_retried_later(self):
+        self.assertFalse(self.h.available())
+        self.assertFalse(self.h.available())
+        self.assertEqual(self.run.call_count, 1)
+        self.now += 31
+        self.run.side_effect = None
+        self.run.return_value = types.SimpleNamespace(returncode=2)
+        self.assertTrue(self.h.available())
+        self.assertTrue(self.h.available())
+        self.assertEqual(self.run.call_count, 2)
+
+    def test_user_action_waits_for_an_answer(self):
+        self.assertFalse(self.h.available())
+        self.run.side_effect = None
+        self.run.return_value = types.SimpleNamespace(returncode=2)
+        self.assertTrue(self.h.available_patient())
+        self.assertEqual(self.run.call_args.kwargs["timeout"], 45)
+
+    def test_missing_helper_is_still_remembered(self):
+        self.run.side_effect = OSError()
+        self.assertFalse(self.h.available_patient())
+        self.assertFalse(self.h.available_patient())
+        self.assertEqual(self.run.call_count, 1)
 
 
 class PowerOffScripts(unittest.TestCase):

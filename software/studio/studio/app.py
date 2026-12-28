@@ -153,7 +153,7 @@ def _client_desc(conn):
 
 def _bus_take(by, servo=None):
     """Stop robotd and take over the servo bus via root helper if available."""
-    if not helper.available():
+    if not helper.available_patient():
         if servo is not None:
             servo.helper_available = False
         return True, None
@@ -167,7 +167,7 @@ def _bus_take(by, servo=None):
 
 def _bus_give_back(by, servo=None):
     """Restart robotd after handing back the servo bus via root helper if available."""
-    if not helper.available():
+    if not helper.available_patient():
         if servo is not None:
             servo.helper_available = False
         return True, None
@@ -213,7 +213,7 @@ def build_app(*, auth, robotd, log, web_dir, duck, names=(), state_dir=None, dev
         if software:
             # updater/control.py reads the live policy flag after writers have drained.
             return {'ready':True}
-        if ((servo is not None and servo.state != 'closed')
+        if ((servo is not None and servo.state not in ('closed', 'error'))      # 'error' = open failed, bus is closed
             or mapping_requests or (pad is not None and getattr(getattr(pad,'mapping',None),'blocked',False))
             or (motion is not None and (motion.state != 'idle' or motion.session is not None))
             or (imu is not None and (getattr(imu,'_redo_busy',False)
@@ -244,7 +244,7 @@ def build_app(*, auth, robotd, log, web_dir, duck, names=(), state_dir=None, dev
         if (servo_gate.locked() or model_upload_gate.locked()
                 or (models is not None and getattr(models,'_lock',None) is not None and models._lock.locked())
                 or (commit is not None and getattr(commit,'_writing',None) is not None and commit._writing.locked())
-                or (servo is not None and servo.state!='closed')
+                or (servo is not None and servo.state not in ('closed', 'error'))
                 or (imu is not None and (getattr(imu,'_redo_busy',False)
                     or getattr(imu,'blocks_updates',lambda:False)()))):
             raise MappingError('Finish servo, calibration, and model update sessions before remapping gamepad')
@@ -1858,9 +1858,11 @@ def build_app(*, auth, robotd, log, web_dir, duck, names=(), state_dir=None, dev
 
     async def release_for_shutdown():
         """Safe Shutdown from the Servos page: relax and close our bus session. Returns True if one was open."""
-        if servo is None or servo.state != "open":
+        if servo is None:
             return False
-        async with servo_gate:
+        async with servo_gate:                      # Waits out a takeover that is still opening
+            if servo.state != "open":
+                return False
             ok, reason = await asyncio.to_thread(servo.hand_back_bus, "Safe Shutdown")
             if not ok and servo.state == "open":
                 if servo.inflight_names():
@@ -2742,7 +2744,7 @@ def build_app(*, auth, robotd, log, web_dir, duck, names=(), state_dir=None, dev
         return JSONResponse({"ok": False, "error": f"Unsupported agent action: {action!r}"}, 400, headers=no_store)
 
     maintenance_handler = make_handler(auth, session_of, origin_ok, maintenance_blocker,
-                                       release_for_shutdown, resume_after_shutdown)
+                                       release_for_shutdown, resume_after_shutdown, log)
     routes = [
         Route("/api/maintenance", maintenance_handler, methods=["GET", "POST"]),
         Route("/api/flash/info", api_flash_info),

@@ -23,6 +23,8 @@ NATIVE_UPDATE_EXCLUSIONS = (NATIVE_UPDATE_ACTIVE, "/run/microduck-helper/native-
         for unit in ("padd", "gamesir-xboxd", "duck-echo")))
 
 _avail = None
+_retry_at = None            # Set when the last probe timed out: that says "busy", not "missing"
+RETRY_S = 30.0
 
 
 def flag_present():
@@ -32,22 +34,33 @@ def flag_present():
     return os.path.exists(FLAG)
 
 
-def available(refresh=False):
-    """Check whether microduck-helper exists and is runnable via sudo -n."""
-    global _avail
-    if refresh:
+def available(refresh=False, timeout=5):
+    """Check whether microduck-helper exists and is runnable via sudo -n.
+    A probe that times out on a busy board is retried, not remembered until Studio restarts."""
+    global _avail, _retry_at
+    if refresh or (_retry_at is not None and time.monotonic() >= _retry_at):
         _avail = None
+    _retry_at = _retry_at if _avail is not None else None
     if _avail is not None:
         return _avail
     if not sys.platform.startswith("linux") or not os.path.exists(HELPER):
         _avail = False
         return False
     try:
-        r = subprocess.run(["sudo", "-n", HELPER, "bus-nope"], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["sudo", "-n", HELPER, "bus-nope"], capture_output=True, text=True, timeout=timeout)
         _avail = r.returncode == 2
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        _avail, _retry_at = False, time.monotonic() + RETRY_S
+    except OSError:
         _avail = False
     return _avail
+
+
+def available_patient(timeout=45):
+    """available() for a user action in a worker thread: if the last probe timed out, wait for a real answer."""
+    if available():
+        return True
+    return _retry_at is not None and available(refresh=True, timeout=timeout)
 
 
 def _call(verb, payload, timeout, on_line=None):

@@ -279,17 +279,38 @@ def unit_state(unit):
     raise ValueError("Control service state unconfirmed: " + unit)
 
 
-def studio_ready():
-    # The exclusive motion lock already blocks new Studio and voice commands.
-    # Finish only after commands admitted before that lock have drained.
+def studio_reply(op):
     with socket.socket(socket.AF_UNIX) as conn:
         conn.settimeout(3)
         conn.connect("/run/microduck-studio/update.sock")
-        conn.sendall(b'{"op":"readiness"}\n')
+        conn.sendall(json.dumps({"op": op}).encode() + b"\n")
         with conn.makefile("rb") as stream:
             reply = stream.readline(8193)
-    if len(reply) > 8192 or not reply.endswith(b"\n") or json.loads(reply).get("ready") is not True:
+    return len(reply) <= 8192 and reply.endswith(b"\n") and json.loads(reply).get("ready") is True
+
+
+def studio_ready():
+    # The exclusive motion lock already blocks new Studio and voice commands.
+    # Finish only after commands admitted before that lock have drained.
+    if not studio_reply("readiness"):
         raise ValueError("Web drive, recording, or calibration still active")
+
+
+def drain_studio(timeout=10):
+    """Shutdown: give running Studio commands time to finish, then go ahead regardless.
+
+    An open page, a recording or a failed session must not keep the duck powered.
+    Real conflicts (update, IMU recalibration, helper write) are refused by the
+    helper's locks and check_inputs, and servo writes by Studio before it calls us.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            if studio_reply("software-readiness"):
+                return
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.5)
 
 
 class RecoveryUnconfirmed(ValueError):
@@ -326,7 +347,10 @@ def paused_inputs(poweroff):
     submitted = False
     unsafe = False
     try:
-        studio_ready()
+        if poweroff:
+            drain_studio()
+        else:
+            studio_ready()
         for unit in INPUT_SERVICES:
             if unit_state(unit) == "active":
                 stopped.append(unit)

@@ -1856,6 +1856,24 @@ def build_app(*, auth, robotd, log, web_dir, duck, names=(), state_dir=None, dev
                         headers={"Content-Disposition": 'attachment; filename="Microduck-Local-CA.crt"',
                                  **no_store})
 
+    async def release_for_shutdown():
+        """Safe Shutdown from the Servos page: relax and close our bus session. Returns True if one was open."""
+        if servo is None or servo.state != "open":
+            return False
+        async with servo_gate:
+            ok, reason = await asyncio.to_thread(servo.hand_back_bus, "Safe Shutdown")
+            if not ok and servo.state == "open":
+                if servo.inflight_names():
+                    raise ValueError(reason)        # Never cut power during a servo register write
+                log.warn("Safe Shutdown: servo release not fully confirmed; it is repeated while powering off",
+                         cat="Safety", raw=reason, dedup=False)
+                await asyncio.to_thread(servo.close)
+        return True
+
+    async def resume_after_shutdown():
+        """Shutdown was refused after the bus was closed: give the bus back so robotd restarts."""
+        asyncio.create_task(handed_back("Safe Shutdown did not start"))
+
     def maintenance_blocker():
         # Block maintenance power/restore during updates or IMU calibration
         if updates.installing() or updates.native_preparing():
@@ -2723,7 +2741,8 @@ def build_app(*, auth, robotd, log, web_dir, duck, names=(), state_dir=None, dev
             return JSONResponse({"ok": True, "data": {"robotd_connected": ok_hello}}, headers=no_store)
         return JSONResponse({"ok": False, "error": f"Unsupported agent action: {action!r}"}, 400, headers=no_store)
 
-    maintenance_handler = make_handler(auth, session_of, origin_ok, maintenance_blocker)
+    maintenance_handler = make_handler(auth, session_of, origin_ok, maintenance_blocker,
+                                       release_for_shutdown, resume_after_shutdown)
     routes = [
         Route("/api/maintenance", maintenance_handler, methods=["GET", "POST"]),
         Route("/api/flash/info", api_flash_info),

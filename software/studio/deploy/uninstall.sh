@@ -20,6 +20,12 @@ if [ -e /var/lib/microduck-helper/imu-recalibrate/manifest.json ]; then
 fi
 rm -f /etc/sudoers.d/microduck-studio
 rm -f /etc/systemd/system/robotd.service.d/zzzz-studio-bus.conf
+systemctl disable duck-torque-off.service 2>/dev/null || true
+rm -f /etc/systemd/system/duck-torque-off.service /usr/lib/systemd/system-shutdown/90-duck-pmic-off \
+    /etc/systemd/system.conf.d/90-duck-shutdown.conf /etc/systemd/user.conf.d/90-duck-shutdown.conf \
+    /etc/systemd/system/user@.service.d/90-duck-shutdown.conf \
+    /etc/systemd/system/armbian-ramlog.service.d/90-duck-shutdown.conf \
+    /usr/local/lib/duck-shutdown/torque_off.py /usr/local/lib/duck-shutdown/pmic_off.py
 systemctl daemon-reload
 rm -f /usr/local/sbin/microduck-helper /usr/local/sbin/microduck-maintenance /usr/local/sbin/phone_tls.py
 systemctl stop microduck-bus-hold 2>/dev/null || true

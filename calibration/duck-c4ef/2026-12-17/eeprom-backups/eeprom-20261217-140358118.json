@@ -1,0 +1,33 @@
+{
+ "time": "2026-12-17 14:03:58",
+ "servos": {
+  "31": {
+   "offset": 34420,
+   "pos": 1964,
+   "torque": 0,
+   "lock": 1,
+   "firmware": "3.46"
+  },
+  "32": {
+   "offset": 610,
+   "pos": 2004,
+   "torque": 0,
+   "lock": 1,
+   "firmware": "3.46"
+  }
+ },
+ "ref": null,
+ "targets": {
+  "31": 2048,
+  "32": 2048
+ },
+ "deltas": {
+  "31": 84,
+  "32": 44
+ },
+ "shifted": [
+  "Stand-2026-12-11.json"
+ ],
+ "bad": {},
+ "sim": false
+}

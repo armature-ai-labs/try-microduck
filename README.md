@@ -4,7 +4,7 @@
 
 This is a learning project. If you're in India, there is also a **learning kit** with the servos, electronics, bearings and screws: [**shop.armatureailabs.com/try-microduck**](https://shop.armatureailabs.com/try-microduck). It comes unassembled, and we can build it for you as a separate service. Pick it up at our lab in HSR Layout, Bengaluru.
 
-The kit doesn't include the 3D printed body parts or plates. Print them yourself from the [CAD and print files](https://github.com/fanhao375/microduck-replica-cad), which are free and licensed for non-commercial use only. Or ask us to print a set, as a separate service for your personal use. We don't sell the CAD files.
+The kit doesn't include the 3D printed body parts or plates. You print one set yourself from the [CAD and print files](https://github.com/fanhao375/microduck-replica-cad), which are free and licensed for non-commercial use only. If you don't have a 3D printer, you can pay to use ours at the lab, for your own duck. We don't print or sell the parts, and we don't sell the CAD files.
 
 > **This is not our robot.** The original [**Microduck**](https://pollen-robotics.com/microduck/) is designed and sold by **Pollen Robotics**. The build-it-yourself version is [**microduck-replica**](https://github.com/fanhao375/microduck-replica) by **fanhao375**, with CAD and assembly videos by **机械行者Robo** (Mechanical Walker Robo) and help from a large community. We copied that project to learn from it, translate it and help others try it. Microduck is Pollen Robotics' name for their robot. We are not affiliated with or endorsed by Pollen Robotics or microduck-replica, and our kits are not Pollen Robotics products. Full list: [CREDITS.md](CREDITS.md).
 

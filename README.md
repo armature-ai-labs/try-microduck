@@ -2,9 +2,9 @@
 
 **Learn how a small walking robot works by building one.** Try Microduck collects the parts list, assembly steps, software and training code for a do-it-yourself Microduck, in English, with notes for people doing this for the first time.
 
-This is a learning project. If you're in India, you can also pre-order a **learning kit** with the servos, electronics, bearings and screws: [**shop.armatureailabs.com/try-microduck**](https://shop.armatureailabs.com/try-microduck). If you'd rather not build it yourself, add our assembly service. Pick it up at our lab in HSR Layout, Bengaluru.
+This is a learning project. If you're in India, you can also pre-order a **learning kit** with the servos, electronics, bearings and screws, plus the body parts and plates, which we print and make for you: [**shop.armatureailabs.com/try-microduck**](https://shop.armatureailabs.com/try-microduck). It comes unassembled. If you'd rather not build it yourself, add our assembly service. Pick it up at our lab in HSR Layout, Bengaluru.
 
-The kit doesn't include the 3D printed parts or metal plates. Get those made for your own use from the [CAD and print files](https://github.com/fanhao375/microduck-replica-cad), which are licensed for non-commercial use only.
+Building one without our kit? You can print the body parts and get the plates cut for your own use from the [CAD and print files](https://github.com/fanhao375/microduck-replica-cad), which are licensed for non-commercial use only.
 
 > **This is not our robot.** The original [**Microduck**](https://pollen-robotics.com/microduck/) is designed and sold by **Pollen Robotics**. The build-it-yourself version is [**microduck-replica**](https://github.com/fanhao375/microduck-replica) by **fanhao375**, with CAD and assembly videos by **机械行者Robo** (Mechanical Walker Robo) and help from a large community. We copied that project to learn from it, translate it and help others try it. Microduck is Pollen Robotics' name for their robot. We are not affiliated with or endorsed by Pollen Robotics or microduck-replica, and our kits are not Pollen Robotics products. Full list: [CREDITS.md](CREDITS.md).
 

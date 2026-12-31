@@ -9,9 +9,13 @@ from dataclasses import replace
 from pathlib import Path
 
 from mjlab.envs import ManagerBasedRlEnvCfg
+from mjlab.managers import RewardTermCfg
+from mjlab.managers.scene_entity_config import SceneEntityCfg
 
 from mjlab_microduck.actuator.feetech_bam import FeetechBamActuatorCfg
 from mjlab_microduck.robot.microduck_constants import ZERO_HOME_FRAME
+from mjlab_microduck.tasks import mdp as microduck_mdp
+from mjlab_microduck.tasks.symmetry import SYMMETRY_CFG
 from .microduck_velocity_env_cfg import MicroduckRlCfg, make_microduck_velocity_env_cfg
 
 
@@ -46,8 +50,38 @@ def make_microduck_hd1910_velocity_env_cfg(
     )
     if home == "zero":
         robot.init_state = deepcopy(ZERO_HOME_FRAME)
+        _add_joint_limit_guards(cfg)
     cfg.scene.entities["robot"] = robot
     return cfg
+
+
+def _add_joint_limit_guards(cfg: ManagerBasedRlEnvCfg) -> None:
+    """Stop the policy parking a joint on its mechanical stop.
+
+    On the real duck (2026-12-30/31) the first ZeroPose policy drove
+    right_hip_yaw onto its 30 deg stop within ~1.5 s of balancing (commanding
+    ~68 deg) while left_hip_yaw sat at ~11 deg, giving a limp. Nothing in the
+    reward cost that: the low-kp servo can be commanded far past a stop for
+    free. Penalise both the command (over-drive past limit + overshoot) and the
+    joint itself entering a band next to its hard limit, with hip yaw guarded
+    hardest.
+    """
+    cfg.rewards["action_over_limit"] = RewardTermCfg(
+        func=microduck_mdp.action_over_limit_penalty,
+        weight=-1.0,
+        params={"action_name": "joint_pos", "overshoot": 0.2},
+    )
+    cfg.rewards["hip_yaw_limit_proximity"] = RewardTermCfg(
+        func=microduck_mdp.joint_pos_limit_proximity,
+        weight=-5.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=(r".*_hip_yaw$",)), "margin": 0.15},
+    )
+    cfg.rewards["leg_limit_proximity"] = RewardTermCfg(
+        func=microduck_mdp.joint_pos_limit_proximity,
+        weight=-1.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=(r".*_(hip_roll|hip_pitch|knee|ankle)$",)),
+                "margin": 0.1},
+    )
 
 
 MicroduckHD1910RlCfg = replace(
@@ -61,6 +95,9 @@ MicroduckHD1910RlCfg = replace(
 MicroduckHD1910ZeroPoseRlCfg = replace(
     deepcopy(MicroduckRlCfg),
     experiment_name="microduck_hd1910_velocity_zeropose",
-    run_name="hd1910_m6_luwu_zeropose",
+    run_name="hd1910_m6_luwu_zeropose_v2",
     logger="tensorboard",
+    # Mirror loss so left and right legs learn the same gait (the v1 policy
+    # used the right hip yaw far more than the left).
+    algorithm=replace(deepcopy(MicroduckRlCfg.algorithm), symmetry_cfg=SYMMETRY_CFG),
 )

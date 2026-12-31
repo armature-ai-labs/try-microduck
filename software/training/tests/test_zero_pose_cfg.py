@@ -33,3 +33,13 @@ def test_walk_bundle_contract_carries_the_trained_home():
                               load_env_cfg("Mjlab-Velocity-Flat-MicroDuck-HD1910"))
     homes = {j["name"]: j["home_rad"] for j in base["model"]["joints"]}
     assert homes["neck_pitch"] == 0.3491 and homes["left_hip_pitch"] == -0.4579
+
+
+def test_zero_pose_task_guards_joint_limits_and_symmetry():
+    from mjlab.tasks.registry import load_rl_cfg
+    cfg = load_env_cfg("Mjlab-Velocity-Flat-MicroDuck-HD1910-ZeroPose")
+    for name in ("action_over_limit", "hip_yaw_limit_proximity", "leg_limit_proximity"):
+        assert cfg.rewards[name].weight < 0
+    assert "hip_yaw_limit_proximity" not in load_env_cfg("Mjlab-Velocity-Flat-MicroDuck-HD1910").rewards
+    rl = load_rl_cfg("Mjlab-Velocity-Flat-MicroDuck-HD1910-ZeroPose")
+    assert rl.algorithm.symmetry_cfg is not None

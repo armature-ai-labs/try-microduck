@@ -65,7 +65,7 @@ We also keep a version with Armature Studio preinstalled in `try-microduck-firmw
 | Servo zeros and directions | Set. If yours won't stand, start with [the 2-minute neck check](docs/from-built-to-walking.md#1-check-the-neck-first) |
 | IMU calibration | Done (17 December 2026) |
 | Walking | Yes, on our own duck (December 2026) |
-| Training | We are training our own walking policies, and the ducks we sell use only those |
+| Training | Our own walking policy ran on our duck on 30 and 31 December 2026. We are still improving how it walks |
 
 Anything in this repository described as "validated on real hardware" was validated by microduck-replica on their ducks, unless it says otherwise.
 

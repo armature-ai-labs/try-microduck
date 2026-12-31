@@ -2,10 +2,18 @@
 
 **Learn how a small walking robot works by building one.** Try Microduck collects the parts list, assembly steps, software and training code for a do-it-yourself Microduck, in English, with notes for people doing this for the first time.
 
-> **This is not our robot.** The original [**Microduck**](https://pollen-robotics.com/microduck/) is designed and sold by **Pollen Robotics**. The build-it-yourself version is [**microduck-replica**](https://github.com/fanhao375/microduck-replica) by **fanhao375**, with CAD and assembly videos by **机械行者Robo** (Mechanical Walker Robo) and help from a large community. We copied that project to learn from it, translate it and help others try it. We are not affiliated with or endorsed by Pollen Robotics or microduck-replica. Full list: [CREDITS.md](CREDITS.md).
+This is a learning project. If you're in India, you can also pre-order a **learning kit** to build yourself, or a duck we have already assembled: [**shop.armatureailabs.com/try-microduck**](https://shop.armatureailabs.com/try-microduck). Pick it up at our lab in HSR Layout, Bengaluru.
 
-**Want a finished duck?** [Buy the original from Pollen Robotics.](https://pollen-robotics.com/microduck/)
+> **This is not our robot.** The original [**Microduck**](https://pollen-robotics.com/microduck/) is designed and sold by **Pollen Robotics**. The build-it-yourself version is [**microduck-replica**](https://github.com/fanhao375/microduck-replica) by **fanhao375**, with CAD and assembly videos by **机械行者Robo** (Mechanical Walker Robo) and help from a large community. We copied that project to learn from it, translate it and help others try it. Microduck is Pollen Robotics' name for their robot. We are not affiliated with or endorsed by Pollen Robotics or microduck-replica, and our kits and assembled ducks are not Pollen Robotics products. Full list: [CREDITS.md](CREDITS.md).
+
+**Want the original robot?** [Buy it from Pollen Robotics.](https://pollen-robotics.com/microduck/)
 **Want the newest replica files?** Use [microduck-replica](https://github.com/fanhao375/microduck-replica). It is updated almost daily and is ahead of this copy.
+
+**Our duck now walks.** Filmed in December 2026:
+
+<a href="assets/demos/2026-12-our-duck-walking.mp4"><img src="assets/demos/2026-12-our-duck-walking.gif" alt="Armature's duck stepping on a striped carpet" width="240"></a>
+
+And two more moves, from microduck-replica's ducks:
 
 <table>
 <tr>
@@ -18,7 +26,7 @@
 </tr>
 </table>
 
-<sub>These are microduck-replica's ducks, filmed by that project in October 2026. Ours isn't walking yet.</sub>
+<sub>The roll and tabletop clips are microduck-replica's ducks, filmed by that project in October 2026.</sub>
 
 ## Build one, step by step
 
@@ -33,6 +41,8 @@
 | 7 | Train your own | [From built to walking](docs/from-built-to-walking.md#4-train-your-own-policy) · [Training project](software/training/README.md) |
 
 **Go in that order.** Most "the policy doesn't work" problems are a reversed servo or an IMU that is a few degrees off. Step 6 tells you which side of that line you are on before you spend GPU hours.
+
+The policy on the SD card image is for personal, non-commercial use. The kits and ducks we sell don't use it: they use only walking policies we train ourselves.
 
 ## Which version this covers
 
@@ -52,10 +62,10 @@ We also keep a version with Armature Studio preinstalled in `try-microduck-firmw
 | | Status |
 |---|---|
 | Hardware | One duck assembled and wired |
-| Servo zeros and directions | Set. The neck still has to be checked, see [the 2-minute neck check](docs/from-built-to-walking.md#1-check-the-neck-first) |
-| IMU calibration | In progress |
-| Walking | Not yet on our duck |
-| Training | One zero-pose run finished in simulation (19 December 2026). Not proven on hardware |
+| Servo zeros and directions | Set. If yours won't stand, start with [the 2-minute neck check](docs/from-built-to-walking.md#1-check-the-neck-first) |
+| IMU calibration | Done (17 December 2026) |
+| Walking | Yes, on our own duck (December 2026) |
+| Training | We are training our own walking policies, and the ducks we sell use only those |
 
 Anything in this repository described as "validated on real hardware" was validated by microduck-replica on their ducks, unless it says otherwise.
 
@@ -77,13 +87,13 @@ CAD and print files live in [microduck-replica-cad](https://github.com/fanhao375
 
 Working on this with an AI agent? Start at [AGENTS.md](AGENTS.md). Setting up a new computer? See [RESUME_GUIDE.md](RESUME_GUIDE.md).
 
-## License: for learning, not for selling
+## License: the files here are for learning
 
 - **3D models, CAD and documentation:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Credit the authors, share changes under the same license, **no commercial use**.
 - **Code:** mostly Apache-2.0.
-- **Walking and motion policies in the SD card image:** kissqy's [personal non-commercial license](software/image/overlay/usr/share/doc/microduck/model-notes.txt). Companies and organizations need the author's written permission. They can't be shipped with a kit or product.
+- **Walking and motion policies in the SD card image:** kissqy's [personal non-commercial license](software/image/overlay/usr/share/doc/microduck/model-notes.txt). Companies and organizations need the author's written permission. They can't be shipped with a kit or product, so we don't ship them.
 
-Details for every folder: [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). Microduck is Pollen Robotics' product name; we use it only to say what this project is about.
+Details for every folder: [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). These terms still apply if you buy a kit from us. Microduck is Pollen Robotics' product name; we use it only to say what this project is about.
 
 ## Help and contributing
 

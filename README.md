@@ -2,9 +2,11 @@
 
 **Learn how a small walking robot works by building one.** Try Microduck collects the parts list, assembly steps, software and training code for a do-it-yourself Microduck, in English, with notes for people doing this for the first time.
 
-This is a learning project. If you're in India, you can also pre-order a **learning kit** to build yourself, or a duck we have already assembled: [**shop.armatureailabs.com/try-microduck**](https://shop.armatureailabs.com/try-microduck). Pick it up at our lab in HSR Layout, Bengaluru.
+This is a learning project. If you're in India, you can also pre-order a **learning kit** with the servos, electronics, bearings and screws: [**shop.armatureailabs.com/try-microduck**](https://shop.armatureailabs.com/try-microduck). If you'd rather not build it yourself, add our assembly service. Pick it up at our lab in HSR Layout, Bengaluru.
 
-> **This is not our robot.** The original [**Microduck**](https://pollen-robotics.com/microduck/) is designed and sold by **Pollen Robotics**. The build-it-yourself version is [**microduck-replica**](https://github.com/fanhao375/microduck-replica) by **fanhao375**, with CAD and assembly videos by **机械行者Robo** (Mechanical Walker Robo) and help from a large community. We copied that project to learn from it, translate it and help others try it. Microduck is Pollen Robotics' name for their robot. We are not affiliated with or endorsed by Pollen Robotics or microduck-replica, and our kits and assembled ducks are not Pollen Robotics products. Full list: [CREDITS.md](CREDITS.md).
+The kit doesn't include the 3D printed parts or metal plates. Get those made for your own use from the [CAD and print files](https://github.com/fanhao375/microduck-replica-cad), which are licensed for non-commercial use only.
+
+> **This is not our robot.** The original [**Microduck**](https://pollen-robotics.com/microduck/) is designed and sold by **Pollen Robotics**. The build-it-yourself version is [**microduck-replica**](https://github.com/fanhao375/microduck-replica) by **fanhao375**, with CAD and assembly videos by **机械行者Robo** (Mechanical Walker Robo) and help from a large community. We copied that project to learn from it, translate it and help others try it. Microduck is Pollen Robotics' name for their robot. We are not affiliated with or endorsed by Pollen Robotics or microduck-replica, and our kits are not Pollen Robotics products. Full list: [CREDITS.md](CREDITS.md).
 
 **Want the original robot?** [Buy it from Pollen Robotics.](https://pollen-robotics.com/microduck/)
 **Want the newest replica files?** Use [microduck-replica](https://github.com/fanhao375/microduck-replica). It is updated almost daily and is ahead of this copy.
@@ -42,7 +44,7 @@ And two more moves, from microduck-replica's ducks:
 
 **Go in that order.** Most "the policy doesn't work" problems are a reversed servo or an IMU that is a few degrees off. Step 6 tells you which side of that line you are on before you spend GPU hours.
 
-The policy on the SD card image is for personal, non-commercial use. The kits and ducks we sell don't use it: they use only walking policies we train ourselves.
+The policy on the SD card image is for personal, non-commercial use. The kits we sell don't use it: they use only walking policies we train ourselves.
 
 ## Which version this covers
 
